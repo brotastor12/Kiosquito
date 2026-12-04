@@ -1,46 +1,34 @@
-from Sqlite import Base
-from PyQt5 import QtCore, QtWidgets
 from datetime import datetime
+from Sqlite import Base
+
+
 class Carro:
     def __init__(self) -> None:
-        self.productos : list = []
-        self.carro = []
+        self.carro: dict[int, dict] = {}
         self.hora = datetime.now()
-    
-    def agregar_producto(self, prod):
-        if prod not in self.productos:
-            precio = Base.get_precio(prod)
-            self.productos.append(prod)
-            self.carro.append(("%s_%s " % (self.hora.date(), self.hora.hour), prod, 1, precio, precio))
+
+    def agregar_producto(self, prod_id: int, nombre: str) -> bool:
+        if prod_id not in self.carro:
+            precio = Base.get_precio(prod_id)
+            self.carro[prod_id] = {
+                "fecha": self.hora.strftime("%Y-%m-%d_%H:%M:%S"),
+                "nombre": nombre,
+                "cantidad": 1,
+                "precio_u": precio,
+                "monto": precio,
+            }
             return True
-        else:
-            i = 0
-            for (fecha, producto, cantidad, precioU, monto) in self.carro:
-                if producto == prod:
-                    cantidad += 1
-                    monto += precioU
-                    return False
 
-    def agregar_productos(self, prod, cant):
-        for (fecha, producto, cantidad, precioU, monto) in self.carro:
-            if producto == prod:
-                cantidad += 1
-                monto = precioU * cant
-                return monto
+        item = self.carro[prod_id]
+        item["cantidad"] += 1
+        item["monto"] = item["precio_u"] * item["cantidad"]
+        return False
 
+    def agregar_productos(self, prod_id: int, cant: int) -> int:
+        item = self.carro[prod_id]
+        item["cantidad"] = cant
+        item["monto"] = item["precio_u"] * cant
+        return item["monto"]
 
-
-
-    def eliminar_producto(self, prod):
-        if prod in self.productos:
-            for venta in self.carro:
-                if venta[1] == prod:
-                    self.productos.remove(venta[1])
-                    self.carro.remove(venta)
-                    break
-
-
-
-
-
-
+    def eliminar_producto(self, prod_id: int) -> None:
+        self.carro.pop(prod_id, None)
